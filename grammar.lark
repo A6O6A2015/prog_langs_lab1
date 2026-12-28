@@ -1,0 +1,148 @@
+
+start: source
+
+source: source_item*
+
+source_item: func_def
+           | statement
+
+func_def: func_signature (block | ";")
+
+func_signature: type_ref? IDENT "(" arg_list ")"
+
+arg_list: (arg_def ("," arg_def)*)?
+arg_def: type_ref? IDENT
+
+type_ref: BUILTIN_TYPE array_suffix*
+         | IDENT array_suffix*
+
+BUILTIN_TYPE: "bool"
+             | "byte"
+             | "int"
+             | "uint"
+             | "long"
+             | "ulong"
+             | "char"
+             | "string"
+
+array_suffix: "[" ","* "]"
+
+?statement: var_decl
+         | if_stmt
+         | block
+         | while_stmt
+         | do_while_stmt
+         | for_stmt
+         | break_stmt
+         | return_stmt
+         | expr_stmt
+
+var_decl: type_ref var_item ("," var_item)* ";"
+
+var_item: IDENT ("=" initializer)?
+
+?initializer: expr
+            | array_initializer
+
+array_initializer: "{" expr_list? "}"
+
+if_stmt: "if" "(" expr ")" statement ("else" statement)?
+
+block: "{" statement* "}"
+
+while_stmt: "while" "(" expr ")" statement
+
+do_while_stmt: "do" block "while" "(" expr ")" ";"
+
+for_stmt: "for" "(" for_init? ";" expr? ";" expr_list? ")" statement
+
+for_init: var_decl_for
+        | expr_list
+
+var_decl_for: type_ref var_item ("," var_item)*
+
+break_stmt: "break" ";"
+
+return_stmt: "return" expr? ";"
+
+expr_stmt: expr ";"
+
+expr_list: expr ("," expr)*
+
+?expr: assignment
+
+?assignment: logic_or
+          | unary_expr ASSIGN_OP assignment -> assignment
+
+?logic_or: logic_and
+         | logic_or "||" logic_and -> binary
+
+?logic_and: bit_or
+          | logic_and "&&" bit_or -> binary
+
+?bit_or: bit_xor
+        | bit_or "|" bit_xor -> binary
+
+?bit_xor: bit_and
+         | bit_xor "^" bit_and -> binary
+
+?bit_and: equality
+        | bit_and "&" equality -> binary
+
+?equality: comparison
+         | equality EQ_OP comparison -> binary
+
+?comparison: shift
+           | comparison CMP_OP shift -> binary
+
+?shift: sum
+      | shift SHIFT_OP sum -> binary
+
+?sum: term
+    | sum ADD_OP term -> binary
+
+?term: unary_expr
+     | term MUL_OP unary_expr -> binary
+
+?unary_expr: UNARY_OP unary_expr -> unary
+           | postfix
+
+?postfix: atom
+        | postfix "(" arg_list ")" -> call
+        | postfix "[" expr_list "]" -> indexer
+        | postfix "++" -> postfix_op
+        | postfix "--" -> postfix_op
+
+?atom: IDENT -> identifier
+     | literal
+     | "(" expr ")" -> grouped
+
+?literal: BOOL -> bool_literal
+        | STRING -> string_literal
+        | CHAR -> char_literal
+        | HEX -> hex_literal
+        | BITS -> bits_literal
+        | DEC -> dec_literal
+
+ASSIGN_OP: "=" | "+=" | "-=" | "*=" | "/=" | "%=" | "&=" | "|=" | "^="
+EQ_OP: "==" | "!="
+CMP_OP: ">=" | "<=" | ">" | "<"
+SHIFT_OP: "<<" | ">>"
+ADD_OP: "+" | "-"
+MUL_OP: "*" | "/" | "%"
+
+UNARY_OP: "!" | "~" | "+" | "-"
+BOOL: "true" | "false"
+
+HEX: /0[xX][0-9a-fA-F]+/
+BITS: /0[bB][01]+/
+DEC: /[0-9]+/
+
+STRING: /"([^"\\]|\\.)*"/
+CHAR: /'[^']'/
+
+IDENT: /[a-zA-Z_][a-zA-Z_0-9]*/
+%import common.WS
+%ignore WS
+%ignore /\/\/[^\n]*/
+%ignore /\/\*(.|\n)*?\*\//
